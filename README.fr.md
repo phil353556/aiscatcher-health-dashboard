@@ -125,6 +125,11 @@ collector/                collect.sh, collect.conf.example (à garder hors de la
 
 Les dates et noms de fichiers sont en UTC ; la page affiche l'heure du fuseau du navigateur. Les commentaires du code sont en anglais.
 
+## Crédits
+
+Développé par phil353556 avec l'aide de [Claude](https://claude.ai) (Anthropic).
+L'auteur a dirigé, testé et déployé le projet.
+
 ## Licence
 
 Copyright (C) 2026 Phil353556. Distribué sous la [licence publique générale GNU v3.0 ou ultérieure](LICENSE) (`GPL-3.0-or-later`),

@@ -125,6 +125,11 @@ collector/                collect.sh, collect.conf.example (keep outside the web
 
 Dates and file names are in UTC; the page displays times in the browser's time zone. Code comments are in English.
 
+## Credits
+
+Developed by Phil353556 with the assistance of [Claude](https://claude.ai) (Anthropic).
+The author directed, tested and deployed the project.
+
 ## License
 
 Copyright (C) 2026 Phil353556. Released under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`),
