@@ -1,0 +1,7 @@
+# Secrets and local state: never commit these
+collector/collect.conf
+collector/alert.state
+
+# Measurements written by the collector (keep only data/.htaccess in the repository)
+aiscatcher-dashboard/data/*.jsonl
+aiscatcher-dashboard/data/hourly/

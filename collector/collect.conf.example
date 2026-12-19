@@ -1,0 +1,24 @@
+# Copy to collect.conf, then: chmod 600 collect.conf
+KEY=your_api_key_here
+# The site's data/ folder as seen from this machine (= ./web/html/aiscatcher-dashboard/data)
+DATA_DIR=/path/to/web/html/aiscatcher-dashboard/data
+# AIS-catcher health endpoint (default: http://127.0.0.1:8119/api/v1/health)
+#URL=http://192.168.1.10:8100/api/v1/health
+# Days of per-minute detail to keep (default 30); the hourly history is kept forever
+#RAW_KEEP_DAYS=30
+# Limit the hourly history too (in days); 0 = unlimited (default)
+#HOURLY_KEEP_DAYS=0
+
+# --- ntfy alerts (optional: leave empty to disable) ---
+#NTFY_URL=https://ntfy.example.org
+#NTFY_TOPIC=aiscatcher
+# Authentication if the server requires it: a token (tk_...) OR a user + password
+#NTFY_TOKEN=
+#NTFY_USER=
+#NTFY_PASS=
+# Notification language: en (default) or fr
+#NTFY_LANG=en
+# Link opened when tapping a notification
+#DASHBOARD_URL=http://192.168.1.20/aiscatcher-dashboard/
+# Consecutive measures (1 per minute) before alerting: avoids false alarms (default 3)
+#ALERT_CONFIRM=3

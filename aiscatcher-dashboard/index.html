@@ -1,0 +1,202 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Copyright (C) 2026 phil353556
+     This program is free software; see the LICENSE file (GNU GPL v3 or later). It comes WITHOUT ANY WARRANTY. -->
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Réception AIS et ADS-B</title>
+<style>
+:root{--bg:#e9eff1;--panel:#f6f9fa;--ink:#12303f;--mute:#5d7480;--line:#c5d3d9;--a:#0e7c86;--b:#b86f1c;--ok:#2f8f5b;--warn:#c9812b;--bad:#b3362b;--unk:#8fa3ad;--gap:#d3dee3}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1b21;--panel:#16262e;--ink:#e3edf0;--mute:#8fa6b0;--line:#2a3f49;--a:#4fc3cc;--b:#e0a251;--ok:#4cb982;--warn:#e0a251;--bad:#ef6b5e;--unk:#5d7480;--gap:#1d3039}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+h1{font-size:24px;margin:0;letter-spacing:-.01em}h2{font-size:16px;margin:26px 0 10px}h3{font-size:14px;margin:0 0 6px}
+.mute{color:var(--mute)}p{margin:2px 0}
+.range{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.range button,.range input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+.range input{width:76px;cursor:text}.range button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.strip svg{display:block;width:100%;height:38px;border-radius:4px}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}
+.pct{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 10px;font-variant-numeric:tabular-nums}
+.pct b{font-size:18px}
+.legend{font-size:12px;color:var(--mute);margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile,.chart{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.tile small{display:block;color:var(--mute);font-size:12px}.tile b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;align-items:center;gap:6px}.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.ok{--c:var(--ok)}.warn{--c:var(--warn)}.bad{--c:var(--bad)}.unk{--c:var(--unk)}.gap{--c:var(--gap)}
+.charts{display:grid;gap:12px}
+.plot{position:relative}.plot svg{display:block;width:100%;height:auto}
+svg text{font-size:11px;fill:var(--mute)}.g{stroke:var(--line);stroke-width:1}.l{fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.tip{position:absolute;top:4px;background:var(--ink);color:var(--bg);padding:6px 8px;border-radius:4px;font-size:12px;pointer-events:none;white-space:nowrap}
+.key{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.k{font:inherit;font-size:12px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:12px;padding:1px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.k i{width:12px;height:3px;border-radius:2px}.k[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mute);font-weight:500;font-size:12px}
+#warn{background:var(--panel);border:1px solid var(--warn);border-left-width:4px;border-radius:6px;padding:8px 12px;margin-bottom:12px}
+header .side{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.lang{position:relative}
+.lang>button{display:flex;align-items:center;gap:8px;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+.lang img{width:22px;height:15px;object-fit:cover;border-radius:2px;border:1px solid var(--line);display:block}
+.lang ul{position:absolute;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;min-width:150px;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.lang li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;cursor:pointer}
+.lang li:hover,.lang li[aria-selected=true]{background:var(--bg)}
+</style></head><body><main>
+<header>
+ <div><h1 data-i18n="title"></h1><p class="mute" id="sub" data-i18n="loading"></p></div>
+ <div class="side">
+  <!-- Language selector: list built from LANGS and lang/*.json (SVG flag = _meta.flag) -->
+  <div class="lang"><button id="langBtn" aria-haspopup="listbox" aria-expanded="false" data-i18n-aria="aria_lang"></button><ul id="langList" role="listbox" hidden></ul></div>
+  <div class="range"><label for="days" data-i18n="period"></label><input id="days" type="number" min="1" max="3650"><span data-i18n="days_unit"></span><span id="presets" class="range"></span></div>
+ </div>
+</header>
+<div id="warn" hidden></div>
+
+<!-- Availability bar: percentage of each state, then one cell per time slot -->
+<section class="strip"><h2 id="availT"></h2>
+ <div class="pct" id="pct"></div>
+ <svg id="strip" preserveAspectRatio="none" role="img" data-i18n-aria="aria_strip"></svg>
+ <div class="axis"><span id="s0"></span><span id="s1"></span></div>
+ <p class="legend"><span data-i18n-html="legend"></span> <span id="nodata"></span></p></section>
+
+<section><h2 data-i18n="now_title"></h2><div id="now" class="grid"></div><div id="checks" class="grid" style="margin-top:10px"></div></section>
+<section><h2 data-i18n="rx_title"></h2><div id="rx" class="grid"></div></section>
+<section><h2 data-i18n="inc_title"></h2><div id="inc" class="tbl"></div></section>
+<section><h2 data-i18n="hist_title"></h2>
+ <div class="range" id="ctl" style="margin-bottom:10px"></div>
+ <div id="charts" class="charts"></div>
+ <p class="legend" data-i18n="hist_help"></p></section>
+</main>
+<script>
+// ---- Languages -----------------------------------------------------------------
+// To add a language: create lang/<code>.json (a translated copy of en.json, with _meta.name,
+// _meta.locale and an SVG _meta.flag), then add <code> to this list. Missing keys
+// fall back to English.
+const LANGS=['fr','en'],FALLBACK='en';
+let DICT={},lang=FALLBACK,LOC='en-GB';
+const t=(k,v={},d)=>(DICT[lang]?.[k]??DICT[FALLBACK]?.[k]??d??k).replace(/\{(\w+)\}/g,(m,x)=>v[x]??m);
+const flagImg=l=>`<img alt="" src="data:image/svg+xml;utf8,${encodeURIComponent(DICT[l]?._meta?.flag||'')}">`;
+
+// ---- Helpers ---------------------------------------------------------------------
+const $=s=>document.querySelector(s),nv=v=>v??t('na');
+const fmt=ts=>new Date(ts*1e3).toLocaleString(LOC,{dateStyle:'short',timeStyle:'short'});
+const pc=x=>x.toLocaleString(LOC,{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+const cls=s=>['ok','streaming'].includes(s)?'ok':s==='down'?'bad':s==='unknown'?'unk':'warn';
+const chip=s=>`<span class="chip ${cls(s)}">${t('state_'+s,{},s)}</span>`;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const clamp=n=>Math.min(3650,Math.max(1,Math.round(+n)||7));
+let days=clamp(store.get('days',7)),hid=store.get('hid',{}),D,CH=[];
+const PRESETS=[1,7,30,90,365];
+const plural=(n,k)=>t(n===1?k+'_one':k+'_many',{n});
+
+function applyI18n(){
+ document.documentElement.lang=lang;document.title=t('title');LOC=DICT[lang]?._meta?.locale||'en-GB';
+ document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
+ document.querySelectorAll('[data-i18n-html]').forEach(e=>e.innerHTML=t(e.dataset.i18nHtml));
+ document.querySelectorAll('[data-i18n-aria]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.i18nAria)));
+ $('#availT').textContent=t('avail_title',{period:plural(days,'day')});
+ const btn=$('#langBtn');btn.innerHTML=`${flagImg(lang)}<span>${DICT[lang]?._meta?.name||lang}</span><span aria-hidden="true">▾</span>`;
+ $('#langList').innerHTML=LANGS.map(l=>`<li role="option" tabindex="0" data-l="${l}" aria-selected="${l===lang}">${flagImg(l)}<span>${DICT[l]?._meta?.name||l}</span></li>`).join('');
+ $('#langList').querySelectorAll('li').forEach(li=>{const pick=()=>{setLang(li.dataset.l);menu(false)};li.onclick=pick;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}});
+ presets();
+}
+function menu(open){$('#langList').hidden=!open;$('#langBtn').setAttribute('aria-expanded',open)}
+$('#langBtn').onclick=e=>{e.stopPropagation();menu($('#langList').hidden)};
+document.addEventListener('click',()=>menu(false));document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+function setLang(l){lang=l;store.set('lang',l);applyI18n();if(D)render()}
+
+function presets(){$('#presets').innerHTML=PRESETS.map(p=>`<button aria-pressed="${p===days}" onclick="setDays(${p})">${t('d_short',{n:p})}</button>`).join('')}
+function setDays(n){days=clamp(n);store.set('days',days);$('#days').value=days;$('#availT').textContent=t('avail_title',{period:plural(days,'day')});presets();load()}
+$('#days').onchange=e=>setDays(e.target.value);
+async function load(){const w=$('#warn');
+ try{D=await(await fetch('api.php?days='+days)).json();w.hidden=true;render()}
+ catch(e){w.hidden=false;w.textContent=t('warn_api',{err:e.message})}}
+
+// ---- Page ------------------------------------------------------------------------
+function dur(s){s=Math.max(0,Math.round(s));const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
+ return d?`${d} ${t('u_d')} ${h} ${t('u_h')}`:h?`${h} ${t('u_h')} ${m} ${t('u_min')}`:`${m} ${t('u_min')}`}
+// Age of a measurement: seconds under 1 min, minutes + seconds under 1 h, otherwise a plain duration
+function ago(s){s=Math.max(0,Math.round(s));return s<60?`${s} ${t('u_s')}`:s<3600?`${Math.floor(s/60)} ${t('u_min')} ${s%60} ${t('u_s')}`:dur(s)}
+function render(){
+ const L=D.latest,C=D.counts;
+ // Percentage of each state (over the measurements received)
+ const COLS={ok:'ok',degraded:'warn',down:'bad',unknown:'unk'};
+ $('#pct').innerHTML=C.n?['ok','degraded','down','unknown'].map(k=>`<span class="chip ${COLS[k]}"><b>${pc(100*C[k]/C.n)}</b> ${t('state_'+k)}</span>`).join(''):`<span class="mute">${t('no_meas_period')}</span>`;
+ $('#s0').textContent=fmt(D.from);$('#s1').textContent=fmt(D.to);
+ // Bar: one cell per time slot; -1 = no data
+ const n=Math.ceil((D.to-D.from)/D.step),c=Array(n).fill(-1),COL=['var(--gap)','var(--ok)','var(--unk)','var(--warn)','var(--bad)'],
+  NM=[t('st_nodata'),t('state_ok'),t('state_unknown'),t('state_degraded'),t('state_down')];
+ D.pts.forEach(p=>c[Math.min(n-1,Math.max(0,Math.floor((p.t-D.from)/D.step)))]=p.st);
+ $('#strip').setAttribute('viewBox',`0 0 ${n} 1`);
+ $('#strip').innerHTML=c.map((s,i)=>`<rect x="${i}" width="1.05" height="1" fill="${COL[s+1]}"><title>${fmt(D.from+i*D.step)} : ${NM[s+1]}</title></rect>`).join('');
+ const miss=c.filter(s=>s<0).length;$('#nodata').textContent=miss?t('nodata_msg',{pct:pc(100*miss/n)}):'';
+ const w=$('#warn');
+ if(!L){$('#sub').textContent=t('sub_none');$('#now').innerHTML=$('#checks').innerHTML=$('#rx').innerHTML='';incidents();return}
+ const age=D.now-L.ts;$('#sub').textContent=t('sub_last',{when:fmt(L.ts),ago:ago(age)});
+ if(age>180){w.hidden=false;w.textContent=t('warn_stale')}
+ $('#now').innerHTML=[[t('t_state'),chip(L.status),L.issues?t(L.issues===1?'inc_one':'inc_n',{n:L.issues}):t('inc_none')],
+  [t('t_msgs'),nv(L.msgs),t('chan_ab',{a:nv(L.a),b:nv(L.b)})],
+  [t('t_lastmsg'),nv(L.age)+' '+t('u_s'),t('t_age')],[t('t_offset'),nv(L.ppm)+' ppm',t('t_offset_sub')]]
+  .map(x=>`<div class="tile"><small style="color:var(--ink)">${x[0]}</small><b>${x[1]}</b><small>${x[2]}</small></div>`).join('');
+ $('#checks').innerHTML=Object.entries(L.checks||{}).map(([k,v])=>`<div class="tile"><small>${k}</small>${chip(v)}</div>`).join('');
+ $('#rx').innerHTML=Object.entries(L.rx||{}).map(([id,r])=>`<div class="tile"><small>${r.label} (${r.carries})</small>${chip(r.status)} <span class="mute">${r.input}</span>
+  <b>${t('rx_msgmin',{n:nv(r.msgs_1m)})}</b><small>${t('rx_last',{s:nv(r.last_msg_age_s)})}</small></div>`).join('');
+ incidents();
+ const RC=['var(--a)','var(--b)','var(--ink)'],M=D.rxmeta||{},ids=Object.keys(M);
+ CH=[[t('ch_msgs'),[{id:'tot',n:t('s_total'),c:'var(--ink)',f:p=>p.msgs},{id:'a',n:t('s_cha'),c:'var(--a)',f:p=>p.a},{id:'b',n:t('s_chb'),c:'var(--b)',f:p=>p.b}],{}],
+  [t('ch_rx'),ids.map((id,i)=>({id:'rx'+id,n:`${M[id][0]} (${M[id][1]})`,c:RC[i%3],f:p=>p.rx[id]})),{}],
+  [t('ch_ppm'),[{id:'ppm',n:t('s_offset'),c:'var(--a)',f:p=>p.ppm}],{zero:false}],
+  [t('ch_age'),[{id:'age',n:t('s_agemax'),c:'var(--b)',f:p=>p.age}],{}]];
+ ctl();draw();
+}
+function incidents(){
+ const I=D.incidents||[];
+ $('#inc').innerHTML=I.length?`<table><tr><th>${t('th_level')}</th><th>${t('th_type')}</th><th>${t('th_code')}</th><th>${t('th_since')}</th><th>${t('th_duration')}</th><th>${t('th_value')}</th><th>${t('th_status')}</th></tr>`+
+  I.map(i=>{const t0=Date.parse(i.since)/1e3,end=i.ongoing?D.now:i.last;
+   return `<tr><td>${chip(i.level)}</td><td>${t('type_station',{type:i.type,station:i.station})}</td><td title="${i.code}">${t('code_'+i.code,{},i.code)}</td><td>${fmt(t0)}</td><td>${dur(end-t0)}${i.ongoing?'':' '+t('at_least')}</td>
+   <td>${nv(i.value)} ${i.unit??''}${i.method?` <span class="mute">(${t('method_'+i.method,{},i.method)})</span>`:''}</td><td>${i.ongoing?'<b>'+t('ongoing')+'</b>':t('ended')}</td></tr>`}).join('')+'</table>'
+  :`<p class="mute">${t('inc_empty')}</p>`;
+}
+
+// ---- Clickable charts ----------------------------------------------------------------
+function toggle(k){hid[k]=!hid[k];store.set('hid',hid);ctl();draw()}
+function ctl(){$('#ctl').innerHTML=CH.map((c,i)=>`<button aria-pressed="${!hid['c'+i]}" onclick="toggle('c${i}')">${c[0]}</button>`).join('')}
+function draw(){const box=$('#charts');if(box.children.length!==CH.length)box.innerHTML=CH.map(()=>'<div class="chart"></div>').join('');
+ CH.forEach((c,i)=>{const b=box.children[i];b.hidden=!!hid['c'+i];if(!b.hidden)chart(b,i,c[0],c[1],c[2])})}
+function chart(box,ci,title,all,o){
+ const key=s=>`s${ci}:${s.id}`,series=all.filter(s=>!hid[key(s)]);
+ box.innerHTML=`<h3>${title}</h3><div class="plot"></div><div class="key">${all.map(s=>`<button class="k" data-k="${key(s)}" aria-pressed="${!hid[key(s)]}"><i style="background:${s.c}"></i>${s.n}</button>`).join('')}</div>`;
+ box.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>toggle(b.dataset.k));
+ const el=box.querySelector('.plot');
+ if(!series.length){el.innerHTML=`<div class="empty">${t('none_sel')}</div>`;return}
+ const P=D.pts,W=720,H=170,L=40,R=8,T=8,B=20,t0=D.from,t1=D.to;
+ const v=P.flatMap(p=>series.map(s=>s.f(p))).filter(x=>x!=null);
+ let lo=o.zero===false&&v.length?Math.min(...v):0,hi=v.length?Math.max(...v):1;if(hi<=lo)hi=lo+1;
+ if(o.zero===false){const pd=(hi-lo)*.1;lo-=pd;hi+=pd}
+ const X=ts=>L+(ts-t0)/(t1-t0)*(W-L-R),Y=x=>T+(1-(x-lo)/(hi-lo))*(H-T-B);let g='';
+ for(let i=0;i<=3;i++){const val=lo+(hi-lo)*i/3,y=Y(val);g+=`<line class="g" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/><text x="${L-5}" y="${y+4}" text-anchor="end">${+val.toFixed(1)}</text>`}
+ const tk=days<=2?21600:86400*Math.ceil(days/7),opt=days>60?{day:'numeric',month:'short',year:'2-digit'}:{day:'numeric',month:'short'};
+ for(let ts=Math.ceil(t0/tk)*tk;ts<=t1;ts+=tk){const d=new Date(ts*1e3);g+=`<text x="${X(ts)}" y="${H-5}" text-anchor="middle">${days<=2?t('hour_fmt',{h:d.getHours()}):d.toLocaleDateString(LOC,opt)}</text>`}
+ series.forEach(s=>{let d='',pv=null;P.forEach(p=>{const x=s.f(p);if(x==null){pv=null;return}d+=(pv!==null&&p.t-pv<=D.step*2.5?'L':'M')+X(p.t).toFixed(1)+' '+Y(x).toFixed(1);pv=p.t});g+=`<path class="l" stroke="${s.c}" d="${d}"/>`});
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg><div class="tip" hidden></div>`;
+ const tip=el.querySelector('.tip');
+ el.onmousemove=e=>{const r=el.getBoundingClientRect(),ts=t0+((e.clientX-r.left)/r.width*W-L)/(W-L-R)*(t1-t0);let b=null;
+  P.forEach(p=>{if(!b||Math.abs(p.t-ts)<Math.abs(b.t-ts))b=p});
+  if(!b||Math.abs(b.t-ts)>D.step*2){tip.hidden=true;return}
+  tip.hidden=false;tip.innerHTML=fmt(b.t)+'<br>'+series.map(s=>s.n+' : '+nv(s.f(b))).join('<br>');tip.style.left=Math.max(0,Math.min(e.clientX-r.left+12,r.width-190))+'px'};
+ el.onmouseleave=()=>tip.hidden=true;
+}
+
+// ---- Startup: load the translations, pick the language (saved choice, else browser) ----
+(async()=>{
+ const all=await Promise.all(LANGS.map(c=>fetch(`lang/${c}.json`).then(r=>r.json()).catch(()=>({}))));
+ DICT=Object.fromEntries(LANGS.map((c,i)=>[c,all[i]]));
+ const saved=store.get('lang',null),nav=(navigator.languages||[navigator.language||'']).map(l=>l.slice(0,2)).find(l=>LANGS.includes(l));
+ lang=LANGS.includes(saved)?saved:(nav||FALLBACK);
+ applyI18n();setDays(days);setInterval(load,30000);
+})();
+</script></body></html>
