@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 phil353556
+# Copyright (C) 2026 Phil353556
 # This program is free software; see the LICENSE file (GNU GPL v3 or later). It comes WITHOUT ANY WARRANTY.
 #
 # =============================================================================

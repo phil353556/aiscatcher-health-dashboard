@@ -127,5 +127,5 @@ Les dates et noms de fichiers sont en UTC ; la page affiche l'heure du fuseau du
 
 ## Licence
 
-Copyright (C) 2026 phil353556. Distribué sous la [licence publique générale GNU v3.0 ou ultérieure](LICENSE) (`GPL-3.0-or-later`),
+Copyright (C) 2026 Phil353556. Distribué sous la [licence publique générale GNU v3.0 ou ultérieure](LICENSE) (`GPL-3.0-or-later`),
 la même famille de licences qu'AIS-catcher et AISSeaStats. Ce programme est fourni **sans aucune garantie**.

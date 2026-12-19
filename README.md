@@ -127,5 +127,5 @@ Dates and file names are in UTC; the page displays times in the browser's time z
 
 ## License
 
-Copyright (C) 2026 phil353556. Released under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`),
+Copyright (C) 2026 Phil353556. Released under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`),
 the same family of licenses as AIS-catcher and AISSeaStats. This program comes with **no warranty**.
